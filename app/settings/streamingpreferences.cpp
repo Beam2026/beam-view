@@ -1,5 +1,6 @@
 #include "streamingpreferences.h"
 #include "utils.h"
+#include "beam/preferences.h"
 
 #include <QSettings>
 #include <QTranslator>
@@ -104,7 +105,7 @@ StreamingPreferences* StreamingPreferences::get(QQmlEngine *qmlEngine)
 
 void StreamingPreferences::reload()
 {
-    QSettings settings;
+    BeamPreferences::DefaultsOnly settings; // BEAM (P21): no preference comes from the registry
 
     int defaultVer = settings.value(SER_DEFAULTVER, 0).toInt();
 
@@ -193,6 +194,8 @@ void StreamingPreferences::reload()
         videoCodecConfig = VCC_AUTO;
         enableHdr = true;
     }
+
+    BeamPreferences::applyFixed(this); // BEAM (P21)
 }
 
 bool StreamingPreferences::retranslate()

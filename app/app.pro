@@ -179,6 +179,7 @@ SOURCES += \
     beam/hud.cpp \
     beam/menu.cpp \
     beam/pixelart.cpp \
+    beam/preferences.cpp \
     cli/headless.cpp \
     cli/pair.cpp \
     main.cpp \
@@ -227,6 +228,7 @@ HEADERS += \
     beam/hud.h \
     beam/menu.h \
     beam/pixelart.h \
+    beam/preferences.h \
     cli/headless.h \
     cli/pair.h \
     settings/compatfetcher.h \

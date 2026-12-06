@@ -36,10 +36,12 @@ line count is a fair proxy for how much it will hurt:
 | --- | --- | --- |
 | `app/streaming/session.cpp` | **177** | Embed window, geometry, focus; P16's two calls. **The one to worry about** |
 | `app/main.cpp` | 55 | Settings identity, routing to the headless runners, P15's refusal |
-| `app/cli/commandlineparser.cpp` | 27 | `--embed-hwnd` parsing, P15's `beam: error` |
+| `app/cli/commandlineparser.cpp` | 31 | `--embed-hwnd` parsing, P15's `beam: error`, P17's and P21's flags |
+| `app/settings/streamingpreferences.cpp` | 4 | P21: no preference read from the registry |
 | `app/cli/pair.cpp` | 22 | Idempotent re-pair |
 | `app/backend/nvpairingmanager.cpp` | 4 | P6: pairing key taken as bytes, not a C string |
-| `app/app.pro` | 21 | Target name, new sources |
+| `app/app.pro` | 23 | Target name, new sources |
+| `.github/workflows/build-win-mac.yml` | 3 | P21: no installer bundle on Windows, so CI uploads the portable tree |
 | `app/streaming/session.h` | 13 | Embed members, P16's `friend` |
 | `app/streaming/audio/audio.cpp`, `input/keyboard.cpp` | 2, 3 | P16: `sound off`; the key combinations reported |
 | `pacer/pacer.cpp` | **5** | One call to `BeamStatus::firstFrame()` |
@@ -616,6 +618,40 @@ no redraw can reach a session that is going.
 
 Checked live 2026-10-13 with `hud demo on`, through Beam on two machines: all icons, sizes, tiles
 and the red controller tile as designed. The detection itself has not yet met a real bad link.
+
+## P21 — Settings come from Beam alone, 2026-12-06
+
+Step 3 of [`plan.md`](plan.md). New in `app/beam/preferences.{h,cpp}`. Hooks in upstream files,
+three in `streamingpreferences.cpp` (the include, the reader, the call), two in `commandlineparser.cpp`, two in `app.pro`.
+
+**No preference is read from the registry.** `StreamingPreferences::reload()` reads through
+`BeamPreferences::DefaultsOnly`, whose `value()` returns the default it is given, in place of
+`QSettings` -- one changed line, every upstream `settings.value(...)` call left as it was. So a
+stream is upstream's defaults plus Beam's flags. Until now the registry key, which holds what the
+machine last had and which any program running as this user can write, filled every flag Beam did
+not pass. The key still holds the identity and the remembered hosts, which are read elsewhere.
+`save()` is untouched and never called: there is no front end (P15).
+
+**Fixed, with no flag** (`BeamPreferences::applyFixed`, called at the end of `reload()`):
+
+- **mDNS off.** Upstream's default is on, so ignoring the registry alone would have switched it on
+  -- and it discovers this PC's own Sunshine under its LAN address. Beam used to write `mdns = 0`
+  to the registry before every session; it no longer needs to, and no flag or registry value can
+  turn it back on (Beam's security review, 6b).
+- **Renderer Auto.** Upstream reads its renderer choice on macOS only; on Windows it is D3D11
+  whatever the setting says, so a Vulkan flag would have been a setting that changes nothing.
+
+**One new flag:** `--connection-warnings` / `--no-`, the warning icons over the stream (P19),
+until now registry-only.
+
+**Build hardening was already there.** The security review asked for `/guard:cf` and `/CETCOMPAT`.
+Qt's MSVC mkspec passes both: `dumpbin /headers /loadconfig` on `beam-v0.1.7` shows *Control Flow
+Guard* and *CET compatible*. Nothing added.
+
+**CI builds it.** `build-win-mac.yml` ran upstream's `generate-bundle.bat` on Windows, which wraps
+two MSIs that `build-arch.bat` stopped building for beam-view, so every run failed after a
+successful build. The Windows branch of that step now does nothing, and the x64 portable tree is
+uploaded as an artifact on every push.
 
 ---
 

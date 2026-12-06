@@ -13,8 +13,9 @@ void applyFixed(StreamingPreferences* preferences)
     // on, so reading defaults alone would have turned it on.
     preferences->enableMdns = false;
 
-    // The renderer stays Auto, which on Windows is D3D11 and is the only one upstream chooses
-    // there: its Vulkan choice is read on macOS alone. A choice that changes nothing is not offered.
+    // The renderer stays Auto: on Windows that is D3D11, falling back to Vulkan by itself when D3D11
+    // cannot decode the stream. The choice is read on macOS alone, so offering it would change
+    // nothing on Windows.
     preferences->rendererSelection = StreamingPreferences::RS_AUTO;
 }
 

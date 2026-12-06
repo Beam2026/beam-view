@@ -638,8 +638,9 @@ not pass. The key still holds the identity and the remembered hosts, which are r
   -- and it discovers this PC's own Sunshine under its LAN address. Beam used to write `mdns = 0`
   to the registry before every session; it no longer needs to, and no flag or registry value can
   turn it back on (Beam's security review, 6b).
-- **Renderer Auto.** Upstream reads its renderer choice on macOS only; on Windows it is D3D11
-  whatever the setting says, so a Vulkan flag would have been a setting that changes nothing.
+- **Renderer Auto.** Upstream reads its renderer choice on macOS only. On Windows it is D3D11,
+  falling back to Vulkan by itself when D3D11 cannot decode the stream (seen 2026-12-06 on an Intel
+  Arc laptop with HEVC), whatever the setting says -- so a flag would have changed nothing.
 
 **One new flag:** `--connection-warnings` / `--no-`, the warning icons over the stream (P19),
 until now registry-only.

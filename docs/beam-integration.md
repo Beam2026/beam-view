@@ -59,7 +59,7 @@ but explicit is still how two Beam builds stay comparable when a default moves u
 **`--connection-warnings` / `--no-connection-warnings` (P21)** shows or hides the three warning
 icons over the stream (network, decode, encode -- P19); the controller icon shows either way. Beam
 passes its Client setting "Connection warnings". **mDNS and the renderer have no flag on purpose:**
-mDNS is always off and the renderer always Auto (D3D11 on Windows), fixed in `app/beam/preferences.cpp`.
+mDNS is always off and the renderer always Auto (D3D11 on Windows, Vulkan when D3D11 cannot decode), fixed in `app/beam/preferences.cpp`.
 
 `--display-mode borderless` is full-screen-desktop: the stream owns the screen for the session, and
 Beam hides its own window rather than hosting the picture inside it. `--resolution` and `--fps`

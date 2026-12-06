@@ -101,7 +101,12 @@ disconnect              end the stream; same path as Ctrl+Alt+Shift+Q (beam: end
 **Gate:** each call changes a live stream without interrupting it, and is answered with its
 `beam: state`; `disconnect` ends the session as cleanly as the key combination does.
 
-## Step 3 -- The settings that are left (P17)
+## Step 3 -- The settings that are left (P17, P21) -- **built 2026-12-06**
+
+Built as P21 ([`patches.md`](patches.md)), with two changes from the list below: mDNS and the
+renderer have no flag. mDNS is always off, so no flag can turn it back on, and the renderer choice
+is read only on macOS, so on Windows it would change nothing.
+
 
 Beam's roadmap 2.2, third increment, and the rows marked *Later* in Beam's `docs/desktop/settings.md`.
 

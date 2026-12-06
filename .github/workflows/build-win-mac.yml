@@ -85,7 +85,9 @@ jobs:
         shell: pwsh
         run: |
           if ($Env:RUNNER_OS -eq "Windows") {
-            cmd /c scripts\generate-bundle.bat Release
+            # BEAM: no bundle. build-arch.bat builds no MSI for it to wrap (Beam takes the portable
+            # tree, uploaded below), so generate-bundle.bat could only fail here.
+            echo "beam-view ships the portable tree; no installer bundle"
           } else {
             bash scripts/generate-dmg.sh Release
           }

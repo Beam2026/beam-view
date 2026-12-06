@@ -52,8 +52,14 @@ worked only because it was thrown away. Corrected 2026-09-19.
 Mouse mode is `--absolute-mouse` (Desktop) or `--no-absolute-mouse` (Game), and is always passed
 in one form or the other. `--fps` is always passed. `--bitrate` (in Kbps) is passed only when the
 user picked one; Auto omits it, and this program computes a bitrate from `--resolution` and
-`--fps`. **Every flag Beam cares about is passed explicitly**, because any flag it leaves out is
-read from this program's registry settings on that machine, which nobody chose.
+`--fps`. **Every flag Beam cares about is passed explicitly.** Since P21 a flag left out is
+upstream's default, not the registry's value -- a stream reads no preference from the registry --
+but explicit is still how two Beam builds stay comparable when a default moves upstream.
+
+**`--connection-warnings` / `--no-connection-warnings` (P21)** shows or hides the three warning
+icons over the stream (network, decode, encode -- P19); the controller icon shows either way. Beam
+passes its Client setting "Connection warnings". **mDNS and the renderer have no flag on purpose:**
+mDNS is always off and the renderer always Auto (D3D11 on Windows, Vulkan when D3D11 cannot decode), fixed in `app/beam/preferences.cpp`.
 
 `--display-mode borderless` is full-screen-desktop: the stream owns the screen for the session, and
 Beam hides its own window rather than hosting the picture inside it. `--resolution` and `--fps`

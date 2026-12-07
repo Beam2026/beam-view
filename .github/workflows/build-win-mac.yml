@@ -21,9 +21,7 @@ jobs:
           # Windows
           - os: windows-2025
             qt_version: 6.11.1
-          # macOS
-          - os: macos-26
-            qt_version: 6.11.1
+          # BEAM: no macOS -- see build.yml.
 
     runs-on: ${{ matrix.os }}
 

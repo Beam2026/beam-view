@@ -656,6 +656,25 @@ uploaded as an artifact on every push.
 
 ---
 
+## P22 — The Beam button and its list in Beam's pixel-arcade look, 2026-12-07
+
+Beam's app moved to its pixel-arcade design (Beam's `docs/desktop/design/`), and the Beam button and
+its list (P20) still drew the old one: rounded corners, DM Sans, the old colours. Only
+`app/beam/menu.cpp` and its resources change; no upstream file.
+
+- **Square boxes inside a hard outline** (`pixelBox`), as Beam's `pixel-border`: the button, the
+  list and the smaller list are filled squares with a 3-pixel outline along each side that stops
+  short of the corners. The overlay's surface grows by the outline so it is not cut off.
+- **Beam's palette**, one constant per colour it uses, named after its CSS variable: the button on
+  `--card`, the lists on `--popover`, a row under the cursor and an open or pressed button on
+  `--selected`, text `--foreground` / `--muted-foreground` / `--faint`, Disconnect `--stop`, and the
+  check beside the choice in use in `--accent`. The rules are two square pixels.
+- **Barlow Condensed Bold in capitals**, Beam's label face, for every word in the list: one font
+  file, `res/menu/BarlowCondensed-Bold.ttf`, unpacked unchanged from the WOFF that Beam's app ships
+  (`@fontsource/barlow-condensed`, latin subset), under the SIL Open Font License
+  (`BARLOW-LICENSE.txt`). DM Sans and its three files are gone.
+- Sizes grow a little for the narrower face: rows 38 px, text 18 px, the list 312 px wide.
+
 ## When to stop
 
 If this list grows well past five patches, or a rebase starts taking real work rather than an

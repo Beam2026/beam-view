@@ -12,7 +12,6 @@
 #include <QFontDatabase>
 #include <QImage>
 #include <QPainter>
-#include <QPainterPath>
 #include <QSvgRenderer>
 
 #include <algorithm>
@@ -24,23 +23,27 @@ namespace {
 
 // ------------------------------------------------------------------------------------- the look ---
 
-// Sizes on a 1080-line screen, scaled with the window above that. Beam's Help list -- a near-black
-// panel, an uppercase heading, icons beside each row, rows that light on hover -- drawn larger than
-// in Beam, to be read over a game from across a desk.
-constexpr double kTile = 54, kTileRadius = 11, kMarkScale = 1, kEdgeMargin = 10, kDragSlop = 5;
-constexpr double kGap = 9, kListWidth = 302, kSubWidth = 206, kPad = 4.5, kRadius = 7;
-constexpr double kStatsH = 52, kRowH = 36, kRowRadius = 4.5, kIcon = 16.5, kText = 14.5, kLabel = 11;
-constexpr double kInset = 9;  // from a row's edge to its icon, and from its value to the edge
+// Sizes on a 1080-line screen, scaled with the window above that. Beam's pixel-arcade look (P22),
+// as its app draws a menu: square boxes inside a hard dark outline, condensed capitals, a row that
+// lifts to the selected colour under the cursor -- drawn larger than in Beam, to be read over a game
+// from across a desk.
+constexpr double kTile = 54, kMarkScale = 1, kEdgeMargin = 10, kDragSlop = 5;
+constexpr double kGap = 12, kListWidth = 312, kSubWidth = 214, kPad = 6, kOutline = 3;
+constexpr double kStatsH = 56, kRowH = 38, kIcon = 16.5, kText = 18, kLabel = 13;
+constexpr double kInset = 10;       // from a row's edge to its icon, and from its value to the edge
+constexpr double kTracking = 0.08;  // letter spacing, in ems: Beam's `label-caps`
 
-const QColor kSpace(2, 2, 2);                 // the button's tile: Beam's own background, its sky
-const QColor kSpacePressed(18, 17, 15);       // a shade lighter, under the cursor or with the list open
-const QColor kPanel(2, 2, 2, 242);             // Beam's FRAME: its background at 95%
-const QColor kBorder(0x1f, 0x1d, 0x1a);
-const QColor kForeground(0xed, 0xe9, 0xe2);
-const QColor kMuted(0x8f, 0x89, 0x7f);
-const QColor kFaint(0x57, 0x52, 0x4b);
-const QColor kHover(255, 255, 255, 16);
-const QColor kDanger(0xf0, 0x6a, 0x76);
+// Beam's palette (desktop/src/index.css), the colours it uses here.
+const QColor kOutlineColour(0x05, 0x06, 0x0c);  // --outline: every box's hard edge
+const QColor kButton(0x11, 0x11, 0x10);          // --card: the button
+const QColor kSelected(0x2a, 0x29, 0x27);        // --selected: pressed, open, or under the cursor
+const QColor kPanel(0x1a, 0x19, 0x18);           // --popover: the lists
+const QColor kBorder(0x2a, 0x29, 0x27);          // the rules inside a list
+const QColor kForeground(0xf3, 0xe9, 0xd2);
+const QColor kMuted(0xa8, 0xa3, 0x9a);
+const QColor kFaint(0x6b, 0x66, 0x5e);
+const QColor kAccent(0xff, 0xb3, 0x5c);          // the choice in use
+const QColor kDanger(0xff, 0x5f, 0x6d);
 
 constexpr Uint32 kRefreshMs = 1000;  // the numbers, and the button's place after anything moved it
 
@@ -133,13 +136,28 @@ QImage icon(const char* name, const QColor& colour, int size)
     return image;
 }
 
-QFont font(double size, QFont::Weight weight)
+// Barlow Condensed Bold in capitals, the one face Beam's labels use.
+QFont font(double size)
 {
     QFont f(s_Family);
     f.setPixelSize(std::max(1, px(size)));
-    f.setWeight(weight);
+    f.setWeight(QFont::Bold);
+    f.setCapitalization(QFont::AllUppercase);
+    f.setLetterSpacing(QFont::AbsoluteSpacing, size * kTracking * s_K);
     f.setHintingPreference(QFont::PreferNoHinting);
     return f;
+}
+
+// A box as Beam's `pixel-border` draws one: filled and square, with a hard outline along each side
+// that stops short of the corners, so the corners read as cut.
+void pixelBox(QPainter& p, const QRect& r, const QColor& fill)
+{
+    const int o = px(kOutline);
+    p.fillRect(r, fill);
+    p.fillRect(r.left(), r.top() - o, r.width(), o, kOutlineColour);
+    p.fillRect(r.left(), r.bottom() + 1, r.width(), o, kOutlineColour);
+    p.fillRect(r.left() - o, r.top(), o, r.height(), kOutlineColour);
+    p.fillRect(r.right() + 1, r.top(), o, r.height(), kOutlineColour);
 }
 
 void windowPixels(int& w, int& h)
@@ -328,20 +346,14 @@ void layout()
 
 void drawPanel(QPainter& p, const QRect& r)
 {
-    QPainterPath path;
-    path.addRoundedRect(QRectF(r).adjusted(0.5, 0.5, -0.5, -0.5), px(kRadius), px(kRadius));
-    p.fillPath(path, kPanel);
-    p.setPen(QPen(kBorder, 1));
-    p.drawPath(path);
+    pixelBox(p, r, kPanel);
 }
 
 void drawRow(QPainter& p, const Row& row, bool hovered)
 {
     const QRect r = row.rect;
     if (hovered && row.enabled) {
-        QPainterPath path;
-        path.addRoundedRect(QRectF(r), px(kRowRadius), px(kRowRadius));
-        p.fillPath(path, kHover);
+        p.fillRect(r, kSelected);
     }
 
     // Colour: red for Disconnect; faint for a choice not available or a lock that is off.
@@ -354,7 +366,7 @@ void drawRow(QPainter& p, const Row& row, bool hovered)
         p.drawImage(QPoint(x, r.top() + (r.height() - size) / 2), icon(row.icon, text, size));
         x += size + px(kInset);
     }
-    p.setFont(font(kText, QFont::Medium));
+    p.setFont(font(kText));
     p.setPen(text);
     p.drawText(QRect(x, r.top(), r.right() - x, r.height()), Qt::AlignVCenter | Qt::AlignLeft, row.label);
 
@@ -367,7 +379,7 @@ void drawRow(QPainter& p, const Row& row, bool hovered)
     }
     if (row.item == ItemChoice && !isLock && row.on) {
         const int size = px(kIcon);
-        p.drawImage(QPoint(right - size, r.top() + (r.height() - size) / 2), icon("check", kForeground, size));
+        p.drawImage(QPoint(right - size, r.top() + (r.height() - size) / 2), icon("check", kAccent, size));
     }
     if (!row.value.isEmpty()) {
         p.setPen(kMuted);
@@ -392,24 +404,20 @@ void drawNumbers(QPainter& p)
     const int colW = (s_List.width() - 2 * pad) / 3;
     for (int i = 0; i < 3; i++) {
         const QRect col(s_List.left() + pad + i * colW + px(kInset), top, colW - px(kInset), px(kStatsH));
-        QFont label = font(kLabel, QFont::DemiBold);
-        label.setLetterSpacing(QFont::AbsoluteSpacing, px(0.8));
-        p.setFont(label);
+        p.setFont(font(kLabel));
         p.setPen(kMuted);
         p.drawText(QRect(col.left(), col.top(), col.width(), col.height() / 2), Qt::AlignLeft | Qt::AlignBottom, labels[i]);
-        p.setFont(font(kText + 2, QFont::Medium));
+        p.setFont(font(kText + 4));
         p.setPen(kForeground);
         p.drawText(QRect(col.left(), col.top() + col.height() / 2 + px(2), col.width(), col.height() / 2), Qt::AlignLeft | Qt::AlignTop, values[i]);
     }
 
-    // A rule above the numbers, and one above Disconnect.
-    p.setPen(QPen(kBorder, 1));
-    const int ruleY = top - pad;
-    p.drawLine(s_List.left() + pad, ruleY, s_List.right() - pad, ruleY);
+    // A rule above the numbers, and one above Disconnect: two pixels, square.
+    const int rule = std::max(1, px(2));
+    p.fillRect(s_List.left() + pad, top - pad, s_List.width() - 2 * pad, rule, kBorder);
     for (const Row& row : s_Rows) {
         if (row.item == ItemDisconnect) {
-            const int y = row.rect.top() - pad;
-            p.drawLine(s_List.left() + pad, y, s_List.right() - pad, y);
+            p.fillRect(s_List.left() + pad, row.rect.top() - pad, s_List.width() - 2 * pad, rule, kBorder);
         }
     }
 }
@@ -424,12 +432,7 @@ void drawButton(QPainter& p)
         p.setOpacity(kFadedOpacity);
     }
 
-    QPainterPath path;
-    path.addRoundedRect(QRectF(s_Button), px(kTileRadius), px(kTileRadius));
-    p.fillPath(path, s_Open || (usable && s_Button.contains(s_Mouse)) ? kSpacePressed : kSpace);
-
-    p.setPen(QPen(kBorder, 1));
-    p.drawPath(path);
+    pixelBox(p, s_Button, s_Open || (usable && s_Button.contains(s_Mouse)) ? kSelected : kButton);
 
     // Beam's mark, the cells it draws, at a whole multiple of its grid -- once on a 1080-line screen,
     // as Beam's own top bar draws it -- so every pixel is the same size and none blurs.
@@ -465,6 +468,9 @@ void redraw()
         box = box.united(s_List);
         if (!s_SubList.isNull()) box = box.united(s_SubList);
     }
+    // Room for the outline every box draws outside itself (`pixelBox`).
+    const int outline = px(kOutline);
+    box.adjust(-outline, -outline, outline, outline);
 
     QImage image(box.size(), QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
@@ -633,9 +639,7 @@ void begin(Session* session)
 {
     s_Session = session;
     if (s_Family.isEmpty()) {
-        const int id = QFontDatabase::addApplicationFont(":/res/menu/DMSans-Regular.ttf");
-        QFontDatabase::addApplicationFont(":/res/menu/DMSans-Medium.ttf");
-        QFontDatabase::addApplicationFont(":/res/menu/DMSans-SemiBold.ttf");
+        const int id = QFontDatabase::addApplicationFont(":/res/menu/BarlowCondensed-Bold.ttf");
         const QStringList families = QFontDatabase::applicationFontFamilies(id);
         s_Family = families.isEmpty() ? QString("Segoe UI") : families.first();
         s_Mark = PixelArt::load(":/res/menu/beam-mark.svg");

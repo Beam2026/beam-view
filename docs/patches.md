@@ -41,7 +41,8 @@ line count is a fair proxy for how much it will hurt:
 | `app/cli/pair.cpp` | 22 | Idempotent re-pair |
 | `app/backend/nvpairingmanager.cpp` | 4 | P6: pairing key taken as bytes, not a C string |
 | `app/app.pro` | 23 | Target name, new sources |
-| `.github/workflows/build-win-mac.yml` | 3 | P21: no installer bundle on Windows, so CI uploads the portable tree |
+| `.github/workflows/build-win-mac.yml` | 4 | P21: no installer bundle on Windows, so CI uploads the portable tree; Windows only |
+| `.github/workflows/build.yml` | 3 | Windows only: no AppImage or Steam Link jobs |
 | `app/streaming/session.h` | 13 | Embed members, P16's `friend` |
 | `app/streaming/audio/audio.cpp`, `input/keyboard.cpp` | 2, 3 | P16: `sound off`; the key combinations reported |
 | `pacer/pacer.cpp` | **5** | One call to `BeamStatus::firstFrame()` |
@@ -653,6 +654,12 @@ Guard* and *CET compatible*. Nothing added.
 two MSIs that `build-arch.bat` stopped building for beam-view, so every run failed after a
 successful build. The Windows branch of that step now does nothing, and the x64 portable tree is
 uploaded as an artifact on every push.
+
+**CI builds Windows only** (2026-12-07). The macOS, AppImage and Steam Link jobs failed on every
+run, because their packaging looks for a program called Moonlight and the target is `beam-view`,
+so every run was red even with a good Windows build. Beam ships on Windows alone, so `build.yml`
+no longer calls the AppImage and Steam Link workflows and `build-win-mac.yml` has no macOS entry.
+The unused workflow files stay, so a sync meets no deleted lines.
 
 ---
 

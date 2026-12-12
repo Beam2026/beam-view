@@ -667,13 +667,27 @@ its list (P20) still drew the old one: rounded corners, DM Sans, the old colours
   short of the corners. The overlay's surface grows by the outline so it is not cut off.
 - **Beam's palette**, one constant per colour it uses, named after its CSS variable: the button on
   `--card`, the lists on `--popover`, a row under the cursor and an open or pressed button on
-  `--selected`, text `--foreground` / `--muted-foreground` / `--faint`, Disconnect `--stop`, and the
+  `--selected`, text `--foreground` / `--muted-foreground` / `--faint`, Disconnect `--stop` (End session since P23), and the
   check beside the choice in use in `--accent`. The rules are two square pixels.
 - **Barlow Condensed Bold in capitals**, Beam's label face, for every word in the list: one font
   file, `res/menu/BarlowCondensed-Bold.ttf`, unpacked unchanged from the WOFF that Beam's app ships
   (`@fontsource/barlow-condensed`, latin subset), under the SIL Open Font License
   (`BARLOW-LICENSE.txt`). DM Sans and its three files are gone.
 - Sizes grow a little for the narrower face: rows 38 px, text 18 px, the list 312 px wide.
+
+## P23 — The list's rows and End session as Beam draws them, 2026-12-12
+
+The maintainer asked for the list to behave like the account menu in Beam's top bar, and for
+Disconnect to be Beam's End session button. Only `app/beam/menu.cpp` changes; no upstream file.
+
+- **Rows** are `--muted-foreground` and turn `--foreground` under the cursor, icon included, on the
+  list's own fill -- the account menu's `hover:bg-muted` is the popover's colour, so only the text
+  lights. P22's `--selected` fill under a row is gone; the Beam button itself keeps it.
+- **End session** replaces Disconnect, and does the same thing. It is drawn like Beam's
+  `<Button variant="destructive">`: `--destructive` fill, dark text, no icon, the pixel outline, a
+  5-px dark lip and a 3-px light top edge (`pixel-button`), 10 % brighter under the cursor, and
+  pressed it moves down as its lip shrinks to 2 px. It is 46 px tall and sits inside the list by its
+  outline.
 
 ## When to stop
 

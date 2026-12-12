@@ -154,7 +154,7 @@ Beam's roadmap 3.1.
   - **Window** -- full screen or windowed
   - **Sound** -- on or off
   - **Hide button** -- until the key combination brings it back
-  - **Disconnect** -- red, last
+  - **End session** (Disconnect until P23) -- a red button, last
   - and, at its head, the live numbers: ping, network latency, host encode, decode, frame rate.
 - **A key combination** opens the list even with the button hidden: Moonlight's
   `Ctrl+Alt+Shift+` set has free letters; pick one with no clash in `keyboard.cpp`.

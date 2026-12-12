@@ -26,10 +26,12 @@ namespace {
 // Sizes on a 1080-line screen, scaled with the window above that. Beam's pixel-arcade look (P22),
 // as its app draws a menu: square boxes inside a hard dark outline, condensed capitals, a row that
 // lifts to the selected colour under the cursor -- drawn larger than in Beam, to be read over a game
-// from across a desk.
+// from across a desk. The rows behave as the account menu's in Beam's top bar (P23): muted text that
+// turns cream under the cursor, on the list's own colour; the session ends from a red pixel button
+// like Beam's End session.
 constexpr double kTile = 54, kMarkScale = 1, kEdgeMargin = 10, kDragSlop = 5;
 constexpr double kGap = 12, kListWidth = 312, kSubWidth = 214, kPad = 6, kOutline = 3;
-constexpr double kStatsH = 56, kRowH = 38, kIcon = 16.5, kText = 18, kLabel = 13;
+constexpr double kStatsH = 56, kRowH = 38, kEndH = 46, kIcon = 16.5, kText = 18, kLabel = 13;
 constexpr double kInset = 10;       // from a row's edge to its icon, and from its value to the edge
 constexpr double kTracking = 0.08;  // letter spacing, in ems: Beam's `label-caps`
 
@@ -43,7 +45,13 @@ const QColor kForeground(0xf3, 0xe9, 0xd2);
 const QColor kMuted(0xa8, 0xa3, 0x9a);
 const QColor kFaint(0x6b, 0x66, 0x5e);
 const QColor kAccent(0xff, 0xb3, 0x5c);          // the choice in use
-const QColor kDanger(0xff, 0x5f, 0x6d);
+const QColor kDanger(0xff, 0x5f, 0x6d);          // --destructive: End session's fill
+
+// A pixel button's lip and top edge (`pixel-button`), and how much brighter one is under the cursor.
+const QColor kLip(0x05, 0x06, 0x0c, 71);         // rgb(5 6 12 / 0.28)
+const QColor kShine(0xff, 0xff, 0xff, 102);      // rgb(255 255 255 / 0.4)
+constexpr int kHoverBrightness = 110;            // `hover:brightness-110`, in percent
+constexpr double kLipH = 5, kPressedLipH = 2, kShineH = 3;
 
 constexpr Uint32 kRefreshMs = 1000;  // the numbers, and the button's place after anything moved it
 
@@ -261,12 +269,13 @@ void layout()
         {ItemMuteBg, 0, "ear-off", "Mute when not in front", onOff(BeamSessionControl::muteInBackground(s_Session)), false, true, false, false, {}},
         {ItemMouseMode, 0, "mouse", "Mouse mode", desktop ? "Desktop" : "Game", false, true, false, false, {}},
         {ItemLocks, 0, "lock", "Input locks", locks, true, true, false, false, {}},
-        {ItemDisconnect, 0, "power", "Disconnect", "", false, true, false, true, {}},
+        {ItemDisconnect, 0, nullptr, "End session", "", false, true, false, true, {}},
     };
 
     const int listW = px(kListWidth), pad = px(kPad), rowH = px(kRowH);
-    // The rows, a gap and a rule before Disconnect, another before the numbers at the bottom.
-    const int listH = pad + int(rows.size()) * rowH + pad * 2 + pad * 2 + px(kStatsH) + pad;
+    // The rows, a gap and a rule before End session (a taller button), another before the numbers.
+    const int endH = px(kEndH);
+    const int listH = pad + int(rows.size() - 1) * rowH + pad * 2 + endH + pad * 2 + px(kStatsH) + pad;
     const int gap = px(kGap);
     QPoint listAt;
     if (s_Edge == EdgeTop && !s_Dragging) {
@@ -280,14 +289,20 @@ void layout()
     }
     s_List = QRect(listAt, QSize(listW, listH));
 
-    // The rows from the top; a gap before Disconnect, under its own rule.
+    // The rows from the top; a gap before End session, under its own rule. Its outline is drawn
+    // outside it, so it sits that much further in than the rows.
     int y = s_List.top() + pad;
     for (Row& row : rows) {
         if (row.item == ItemDisconnect) {
             y += pad * 2;
+            const int o = px(kOutline);
+            row.rect = QRect(s_List.left() + pad + o, y, listW - 2 * pad - 2 * o, endH);
+            y += endH;
         }
-        row.rect = QRect(s_List.left() + pad, y, listW - 2 * pad, rowH);
-        y += rowH;
+        else {
+            row.rect = QRect(s_List.left() + pad, y, listW - 2 * pad, rowH);
+            y += rowH;
+        }
         s_Rows.push_back(row);
     }
 
@@ -349,16 +364,41 @@ void drawPanel(QPainter& p, const QRect& r)
     pixelBox(p, r, kPanel);
 }
 
+QColor brighter(const QColor& c, int percent)
+{
+    return QColor(std::min(255, c.red() * percent / 100), std::min(255, c.green() * percent / 100),
+                  std::min(255, c.blue() * percent / 100), c.alpha());
+}
+
+// End session, as Beam's button of that name draws it: red, a hard outline, a dark lip at the bottom
+// and a light edge at the top, brighter under the cursor; pressed, it moves down by the lip it loses.
+void drawEndButton(QPainter& p, const Row& row, bool hovered)
+{
+    const bool pressed = hovered && s_Pressing && s_PressedItem == row.item;
+    const QRect r = pressed ? row.rect.translated(0, px(kLipH - kPressedLipH)) : row.rect;
+    pixelBox(p, r, hovered ? brighter(kDanger, kHoverBrightness) : kDanger);
+    const int lip = px(pressed ? kPressedLipH : kLipH);
+    p.fillRect(r.left(), r.bottom() + 1 - lip, r.width(), lip, kLip);
+    if (!pressed) {
+        p.fillRect(r.left(), r.top(), r.width(), px(kShineH), kShine);
+    }
+    p.setFont(font(kText));
+    p.setPen(kOutlineColour);
+    p.drawText(r.adjusted(0, 0, 0, -lip), Qt::AlignCenter, row.label);
+}
+
 void drawRow(QPainter& p, const Row& row, bool hovered)
 {
-    const QRect r = row.rect;
-    if (hovered && row.enabled) {
-        p.fillRect(r, kSelected);
+    if (row.danger) {
+        drawEndButton(p, row, hovered);
+        return;
     }
+    const QRect r = row.rect;
 
-    // Colour: red for Disconnect; faint for a choice not available or a lock that is off.
+    // Colour, as the account menu's rows: muted, cream under the cursor; faint for a choice not
+    // available or a lock that is off. The row's own fill is the list's, so only the text lights.
     const bool isLock = row.item == ItemChoice && s_Sub == SubLocks;
-    QColor text = row.danger ? kDanger : (!row.enabled || (isLock && !row.on)) ? kFaint : kForeground;
+    QColor text = (!row.enabled || (isLock && !row.on)) ? kFaint : hovered ? kForeground : kMuted;
 
     int x = r.left() + px(kInset);
     if (row.icon) {
@@ -412,12 +452,12 @@ void drawNumbers(QPainter& p)
         p.drawText(QRect(col.left(), col.top() + col.height() / 2 + px(2), col.width(), col.height() / 2), Qt::AlignLeft | Qt::AlignTop, values[i]);
     }
 
-    // A rule above the numbers, and one above Disconnect: two pixels, square.
+    // A rule above the numbers, and one above End session: two pixels, square.
     const int rule = std::max(1, px(2));
     p.fillRect(s_List.left() + pad, top - pad, s_List.width() - 2 * pad, rule, kBorder);
     for (const Row& row : s_Rows) {
         if (row.item == ItemDisconnect) {
-            p.fillRect(s_List.left() + pad, row.rect.top() - pad, s_List.width() - 2 * pad, rule, kBorder);
+            p.fillRect(s_List.left() + pad, row.rect.top() - pad - px(kOutline), s_List.width() - 2 * pad, rule, kBorder);
         }
     }
 }
@@ -761,6 +801,9 @@ bool handleEvent(Session* session, const SDL_Event& event)
             s_PressAt = at;
             const Row* row = onButton ? nullptr : rowAt(at);
             s_PressedItem = onButton ? ItemNone : row ? row->item : ItemNone;
+            if (s_PressedItem == ItemDisconnect) {
+                redraw();  // End session shows itself pressed
+            }
             if (!onButton && row == nullptr && !s_List.contains(at) && !s_SubList.contains(at)) {
                 // A press outside the list closes it, and goes no further.
                 s_Pressing = false;
